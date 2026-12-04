@@ -9,14 +9,103 @@
   "date": "date_received",
   "minimum": 1000,
   "compare": true,
-  "titleFields": ["title_en", "title_fr"],
-  "extraFields": ["minister"],
-  "chips": ["cyber security", "data breach", "service standard", "procurement", "ransomware", "artificial intelligence"],
+  "titleFields": [
+    "title_en",
+    "title_fr"
+  ],
+  "extraFields": [
+    "minister"
+  ],
+  "chips": [
+    "cyber security",
+    "data breach",
+    "service standard",
+    "procurement",
+    "ransomware",
+    "artificial intelligence"
+  ],
   "sections": [
-    ["Question or issue", "question_en", "question_fr"],
-    ["Prepared response", "response_en", "response_fr"],
-    ["Background", "background_en", "background_fr"],
-    ["Additional information", "additional_information_en", "additional_information_fr"],
-    ["Minister code", "minister", ""]
+    [
+      "Question or issue",
+      "question_en",
+      "question_fr"
+    ],
+    [
+      "Prepared response",
+      "response_en",
+      "response_fr"
+    ],
+    [
+      "Background",
+      "background_en",
+      "background_fr"
+    ],
+    [
+      "Additional information",
+      "additional_information_en",
+      "additional_information_fr"
+    ],
+    [
+      "Minister code",
+      "minister",
+      ""
+    ]
+  ],
+  "cutoff": "2025-03-04",
+  "pairs": [
+    [
+      "housing",
+      "housing",
+      "homelessness",
+      "en"
+    ],
+    [
+      "tariffs",
+      "tariffs",
+      "trade",
+      "en"
+    ],
+    [
+      "food-prices",
+      "groceries",
+      "inflation",
+      "en"
+    ],
+    [
+      "health",
+      "dental",
+      "pharmacare",
+      "en"
+    ],
+    [
+      "climate",
+      "climate change",
+      "carbon pricing",
+      "en"
+    ],
+    [
+      "technology",
+      "artificial intelligence",
+      "privacy",
+      "en"
+    ],
+    [
+      "immigration",
+      "immigration",
+      "asylum",
+      "en"
+    ],
+    [
+      "logement",
+      "logement",
+      "itinérance",
+      "fr"
+    ],
+    [
+      "commerce",
+      "droits de douane",
+      "commerce",
+      "fr"
+    ]
   ]
 }

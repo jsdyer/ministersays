@@ -1,7 +1,7 @@
 # What the Minister Was Prepared to Say
 
 <!-- coolcode:guide -->
-Select two notes to compare their prepared questions, responses and background, including the source’s redactions. These are briefing preparations, so do not read the comparison as a transcript of what a minister actually said.
+Try tariffs and trade around March 4, 2025, or enter your own phrases in English or French. Pick a year, month or institution to read the matching notes. Compare the earliest and latest wording side by side, then follow the same English words into Hansard Lines to check what MPs said. A prepared response alone cannot tell you what was said in the House.
 <!-- /coolcode:guide -->
 
 [Open the live explorer](https://coolcode.ca/ministersays/)
@@ -10,10 +10,26 @@ Search the English and French question-period packages that federal institutions
 
 The [official Question Period Notes catalogue](https://open.canada.ca/data/en/dataset/ecd1a913-47da-47fc-8f96-2432be420986) describes which sitting-day packages are covered. Prepared notes are not a transcript. The published dates and ministry codes are source fields, and the interface preserves missing values.
 
+## Follow the wording
+
+Start with [tariffs and trade](https://coolcode.ca/ministersays/phrases/tariffs/), [housing and homelessness](https://coolcode.ca/ministersays/phrases/housing/) or [logement and itinérance](https://coolcode.ca/ministersays/phrases/logement/). The [directory](https://coolcode.ca/ministersays/phrases/) and the opening table work without JavaScript. All reports and the sitemap rebuild from the same export.
+
+The interactive chart accepts any one or two phrases. Choose the text language, publishing institution and field. A bar shows matching notes divided by all dated notes with searchable text in that selection and period. A note can match both phrases but counts only once per phrase. Even a redaction marker can be searchable. Undated notes and missing translations stay outside that series. Displaying a fallback translation in the reader does not change the denominator. Dates are the published date received. A single early record or incomplete year can produce a misleading percentage, so inspect the totals. Months without eligible notes are omitted.
+
+Matching ignores case, punctuation and accents and requires consecutive whole words within one field. Try singular and plural separately. The before and after groups include all available dates, with the cutoff in the later group. Differences can reflect publication coverage, reused text or redactions. The institution list ranks by the sum of the two counts. A note matching both contributes to each count. The five displayed institutions are shortcuts. The selector includes the full list.
+
+Select a bar to read its notes. The note reader highlights words throughout the published text for context, even outside the counted section. Copy the trend, an individual note or a side-by-side comparison. Shared fragments reopen against the latest edition. A corrected or withdrawn row can invalidate its link. The independent full archive search includes metadata and both languages. Hansard Lines indexes debate interventions with different dates, units and scope. A matching phrase does not identify which briefing an MP used.
+
+To change the published examples, edit `pairs` in `dataset.json`. Each entry contains a unique ASCII slug, two phrases and `en` or `fr`. The first pair supplies the opening table. Edit `cutoff` for the initial split date. Rebuild and run the checks below. Publishing the configuration to main triggers the existing daily build workflow.
+
 ## Build and preview
 
 ```sh
 python3 scripts/build.py
+node --test tests/*.test.mjs
+python3 -m unittest discover -s tests
+# Optional browser check with Python Playwright and Chromium installed
+python3 tests/browser.py
 python3 -m http.server 8000 --directory dist
 ```
 

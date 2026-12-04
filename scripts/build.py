@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 import unicodedata
+from reports import reports
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -104,15 +105,17 @@ def read_csv(source):
                 categories = [config["findingNames"].get(code, f"Category {code}") for code in codes]
                 titles = ["; ".join(categories) or "Published finding", ""]
             sections = [[label, row.get(en, ""), row.get(fr, "")] for label, en, fr in config["sections"]]
-            fulltext = " ".join([ref, org, row["owner_org_title"], date_text, *titles,
-                                 *categories, *[item for group in sections for item in group[1:]]])
+            # Preserve field boundaries so a phrase cannot span translations or sections.
+            fields = [ref, org, row["owner_org_title"], date_text, row["minister"],
+                      *titles, *[text for group in sections[:4] for text in group[1:]]]
+            lookup = [" " + norm + " " if (norm := normalize(text)) else "" for text in fields]
             previews = []
             for language in (1, 2):
                 preview = plain(next((group[language] for group in sections if group[language]), ""))
                 previews.append(preview[:300].rsplit(" ", 1)[0] + "…" if len(preview) > 300 else preview)
             record = {"id": uid, "ref": ref, "org": org, "institution": org_title, "date": iso,
                       "dateText": date_text, "titles": titles, "categories": categories, "previews": previews}
-            records.append((record, sections, f" {normalize(fulltext)} "))
+            records.append((record, sections, lookup))
     if len(records) < config["minimum"]:
         raise ValueError(f"Only {len(records)} distinct rows parsed. Refusing to publish an incomplete export.")
     records.sort(key=lambda item: (item[0]["date"], item[0]["ref"]), reverse=True)
@@ -141,7 +144,7 @@ def build(source, output, modified):
         for start in range(0, len(records), chunk_size):
             batch = records[start:start + chunk_size]
             number = start // chunk_size
-            shard = f"search-{number:02d}.json.gz"
+            shard = f"fields-{number:02d}.json.gz"
             details = []
             for offset in range(0, len(batch), 20):
                 section_file = f"detail-{number:02d}-{offset // 20:02d}.json.gz"
@@ -151,7 +154,7 @@ def build(source, output, modified):
             write(data / shard, details, True)
             groups.append(shard)
         metadata = {key: value for key, value in CONFIG.items() if key in [
-            "name", "kind", "dataset", "csv", "sourceSearch", "compare", "chips", "recordLabel"]}
+            "name", "kind", "dataset", "csv", "sourceSearch", "compare", "chips", "recordLabel", "pairs", "cutoff"]}
         metadata.update({
             "count": len(records),
             "institutions": len({row["org"] for row, _, _ in records if row["org"]}),
@@ -160,11 +163,12 @@ def build(source, output, modified):
             "modified": modified,
             "latest": next((row["date"] for row, _, _ in records if row["date"] <= date.today().isoformat()), ""),
         })
+        reports(stage, records, CONFIG, normalize)
         write(data / "manifest.json", metadata)
         if output.exists():
             shutil.rmtree(output)
         stage.rename(output)
-    size = sum(x.stat().st_size for x in (output / "data").glob("search-*"))
+    size = sum(x.stat().st_size for x in (output / "data").glob("fields-*"))
     print(f"{len(records):,} records · {metadata['institutions']} institutions · {size / (1024 ** 2):.2f} MiB compressed search index")
 
 

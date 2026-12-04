@@ -1,3 +1,4 @@
+import {spans, normalize} from "./trends.mjs";
 const $ = name => document.getElementById(name);
 const query = $("query");
 const dialog = $("dialog");
@@ -43,12 +44,14 @@ function dateLabel(value) {
   return value.slice(0, 10);
 }
 
-function title(row) {
-  const language = $("lang").value === "fr" ? 1 : 0;
+let readingLanguage = initial.get("language") || initial.get("lang") || "en";
+let highlighting = initial.has("phrase");
+function title(row, preferred=readingLanguage) {
+  const language = preferred === "fr" ? 1 : 0;
   return row.titles[language] || row.titles[1 - language] || row.ref || "Untitled record";
 }
 
-function search() {
+function search(updateUrl = true) {
   if (!worker) return;
   $("clear-query").hidden = !query.value;
   const filters = Object.fromEntries(["org", "year", "category", "lang"].map(key => [key, $(key).value]));
@@ -57,7 +60,7 @@ function search() {
   for (const [k, value] of Object.entries(filters)) if (value && (k !== "lang" || value !== "en")) parameters.set(k, value);
   if (linked) parameters.set("record", linked);
   const hash = parameters.toString();
-  history.replaceState(null, "", hash ? `#${hash}` : location.pathname + location.search);
+  if (updateUrl) history.replaceState(null, "", hash ? `#${hash}` : location.pathname + location.search);
   worker.postMessage({ type: "search", revision: ++current, query: query.value, ...filters, page, limit, record: linked });
 }
 
@@ -107,14 +110,15 @@ function displayMeta(row) {
 
 function card(row) {
   const article = el("article", null, "result");
-  article.append(el("p", displayMeta(row), "meta"), el("h3", title(row)));
+  article.append(el("p", displayMeta(row), "meta"), el("h3", title(row, $("lang").value)));
   const language = $("lang").value === "fr" ? 1 : 0;
   const preview = row.previews[language] || row.previews[1 - language];
   if (preview) article.append(el("p", preview, "summary"));
   const actions = el("div", null, "actions");
-  actions.append(button("Read record", () => openRecord(row), "primary"));
+  actions.append(button("Read record", () => { readingLanguage=$("lang").value; highlighting=false; openRecord(row); }, "primary"));
   if (manifest.compare) {
     const compare = button(selected.has(row.id) ? "Selected ✓" : "Select for comparison", () => {
+      highlighting=false; readingLanguage=$("lang").value;
       if (selected.has(row.id)) selected.delete(row.id);
       else if (selected.size < 2) selected.set(row.id, row);
       updateCompare();
@@ -143,7 +147,7 @@ function render(data) {
   $("next").disabled = page + 1 >= pages;
   updateCompare();
   if (linked) {
-    if (data.linked) openRecord(data.linked);
+    if (data.linked) { readingLanguage=initial.get("language") || $("lang").value; openRecord(data.linked); }
     else $("status").textContent += " · The linked record is unavailable in this snapshot.";
     linked = null;
   }
@@ -153,7 +157,7 @@ function updateCompare() {
   $("compare-tray").hidden = !selected.size;
   $("compare-status").textContent = selected.size === 2 ? "Two notes selected" : "Select one more note to compare";
   $("compare-open").disabled = selected.size !== 2;
-  for (const b of results.querySelectorAll("[data-compare]")) {
+  for (const b of document.querySelectorAll("[data-compare]")) {
     const included = selected.has(b.dataset.compare);
     b.textContent = included ? "Selected ✓" : "Select for comparison";
     b.setAttribute("aria-pressed", String(included));
@@ -162,6 +166,7 @@ function updateCompare() {
 }
 
 function failure() {
+  $("trend-status").textContent = "Interactive search could not load. Browse the published comparisons above or reload to try again.";
   $("status").textContent = "The search snapshot could not be loaded.";
   const panel = el("article", null, "result");
   panel.append(el("p", "Try loading again, or search the government portal while this snapshot is unavailable."),
@@ -184,14 +189,32 @@ async function getDetails(row) {
 }
 
 function writeSections(card, sections) {
-  const fr = $("lang").value === "fr";
+  const fr = readingLanguage === "fr";
   for (const [label, en, french] of sections) {
     const text = (fr ? french : en) || (fr ? en : french);
     if (!text) continue;
     const box = el("section", null, "detail-section");
     const fallback = fr && !french && en ? " (English source)" : !fr && !en && french ? " (French source)" : "";
-    box.append(el("h3", label + fallback), el("p", text, "detail-text"));
+    const content = el("p", null, "detail-text");
+    let end = 0;
+    if (highlighting && !fallback) {
+      for (const [a,b] of spans(text,[state.phrase,state.second])) {
+        content.append(text.slice(end,a),el("mark",text.slice(a,b)));
+        end = b;
+      }
+    }
+    content.append(text.slice(end));
+    box.append(el("h3", label + fallback), content);
     card.append(box);
+    const hit = box.querySelector("mark");
+    if (hit) {
+      const jump = button("First match in " + label.toLowerCase(), () => {
+        hit.tabIndex=-1;
+        hit.focus();
+        hit.scrollIntoView({block:"center"});
+      }, "chip");
+      card.insertBefore(jump,card.querySelector(".detail-section"));
+    }
   }
 }
 
@@ -215,8 +238,12 @@ async function openRecord(row) {
   recordHeader(row, body, false);
   const links = el("p", null, "actions");
   const share = new URL(location.href);
+  if (highlighting) share.hash = trendParams();
+  else if (share.hash.includes("phrase=")) share.hash = "";
   const params = new URLSearchParams(share.hash.slice(1));
+  params.delete("pair");
   params.set("record", row.id);
+  params.set(highlighting ? "language" : "lang",readingLanguage);
   share.hash = params.toString();
   const copy = button("Copy record link", async () => {
     try { await navigator.clipboard.writeText(share.href); copy.textContent = "Link copied"; }
@@ -236,12 +263,13 @@ async function openRecord(row) {
   }
 }
 
-async function compare() {
-  if (selected.size !== 2) return;
-  const pair = [...selected.values()];
+async function compare(pair) {
+  if (pair.length !== 2) return;
   const [token, body] = dialogShell("Compare prepared notes");
   const grid = el("div", null, "comparison");
-  body.append(grid);
+  const params = highlighting ? trendParams() : new URLSearchParams({lang:readingLanguage});
+  params.set("pair",pair.map(r=>r.id).join(","));
+  body.append(copyButton("Copy side-by-side link",()=>location.href.split("#")[0]+"#"+params),grid);
   await Promise.allSettled(pair.map(async row => {
     const column = el("article");
     recordHeader(row, column, true);
@@ -270,7 +298,7 @@ query.addEventListener("input", () => {
 $("clear-query").addEventListener("click", () => { query.value = ""; refresh(); query.focus(); });
 for (const id of ["org", "year", "category", "lang"]) $(id).addEventListener("change", refresh);
 $("reset").addEventListener("click", reset);
-$("compare-open").addEventListener("click", compare);
+$("compare-open").addEventListener("click", () => compare([...selected.values()]));
 $("compare-clear").addEventListener("click", () => { selected.clear(); updateCompare(); });
 $("previous").addEventListener("click", () => { if (page) { page--; search(); } });
 $("next").addEventListener("click", () => { if ((page + 1) * limit < total) { page++; search(); } });
@@ -279,16 +307,156 @@ try {
   worker = new Worker(new URL("./worker.mjs", import.meta.url), { type: "module" });
   worker.addEventListener("error", failure);
   worker.addEventListener("message", ({ data }) => {
-    if (data.type === "metadata") renderMetadata(data.metadata);
-    if (data.type === "progress") $("status").textContent = `Loaded ${format.format(data.count)} of ${format.format(data.total)} records…`;
+    if (data.type === "metadata") { renderMetadata(data.metadata); setupTrends(); }
+    if (data.type === "progress") {
+      $("status").textContent = `Loaded ${format.format(data.count)} of ${format.format(data.total)} records…`;
+      $("trend-status").textContent=$("status").textContent;
+    }
     if (data.type === "ready") {
       options($("org"), data.orgs.sort((a, b) => a[1].localeCompare(b[1])));
       options($("year"), data.years.sort().reverse().map(year => [year, year]));
       options($("category"), data.categories.sort().map(category => [category, category]));
       $("category-label").hidden = !data.categories.length;
-      search();
+      options($("department"), data.orgs);
+      search(false);
+      runTrend(false);
+      if (initial.has("q") || initial.has("org") || initial.has("year")) $("research").scrollIntoView();
     }
+    if (data.type === "trend" && data.revision === trendRevision) renderTrend(data);
     if (data.type === "results" && data.revision === current) render(data);
     if (data.type === "error") failure();
   });
 } catch { failure(); }
+
+const controls = ["phrase","second","language","scope","interval","department","cutoff"];
+let state = {}, drill = Object.fromEntries(["period","side","term"].map(k=>[k,initial.get(k)||""]));
+let trendRevision=0, offset=0, pendingPair=initial.get("pair")?.split(",").slice(0,2);
+$("tray-home").append($("compare-tray"));
+function copyButton(label, url) {
+  const b=button(label,async()=>{
+    try { await navigator.clipboard.writeText(url()); b.textContent="Link copied"; }
+    catch { b.after(el("p",url(),"copy-url")); }
+  });
+  return b;
+}
+function trendParams() {
+  return new URLSearchParams(Object.entries({...state,...drill}).filter(([,v])=>v));
+}
+$("share-trend").replaceWith(copyButton("Copy trend link",()=>location.href.split("#")[0]+"#"+trendParams()));
+function setupTrends() {
+  const [,a,b,lang]=manifest.pairs[0];
+  $("phrase").value=initial.get("phrase") || a;
+  $("second").value=initial.has("phrase") ? initial.get("second") || "" : b;
+  $("language").value=initial.get("language")==="fr" ? "fr" : initial.has("language") ? "en" : lang;
+  $("cutoff").value=initial.get("cutoff") || manifest.cutoff;
+  for (const id of ["scope","interval"]) if ([...$(id).options].some(o=>o.value===initial.get(id))) $(id).value=initial.get(id);
+  for (const [,first,second,language] of manifest.pairs) {
+    $("examples").append(button(first+" / "+second,()=>{
+      $("phrase").value=first;
+      $("second").value=second;
+      $("language").value=language;
+      $("scope").value="response";
+      $("department").value="";
+      $("interval").value="year";
+      $("cutoff").value=manifest.cutoff;
+      restart();
+    },"chip"));
+  }
+}
+function runTrend(update=true) {
+  state=Object.fromEntries(controls.map(k=>[k,$(k).value.trim()]));
+  if (!normalize(state.phrase) || !state.cutoff) {
+    $("trend-status").textContent="Enter a first phrase and a valid cutoff date.";
+    $("analysis").hidden=true;
+    return;
+  }
+  if (!worker) return;
+  $("trend-status").textContent="Finding notes in the selected text…";
+  if (update) history.replaceState(null,"","#"+trendParams());
+  worker.postMessage({type:"trend",revision:++trendRevision,state:{...state,...drill},offset,pair:pendingPair});
+}
+function restart() { drill={}; offset=0; runTrend(); }
+$("trend-form").onsubmit=e=>{ e.preventDefault(); restart(); };
+for (const k of controls.slice(2)) $(k).onchange=restart;
+function narrow(filter) {
+  drill=filter; offset=0; runTrend();
+  $("matches").focus();
+}
+$("all-matches").onclick=()=>narrow({});
+function bars(group,filter,max) {
+  const line=el("div",null,"bar-row");
+  line.append(el("strong",group.label));
+  const series=el("div");
+  [state.phrase,state.second].forEach((q,i)=>{
+    if (!normalize(q)) return;
+    const count=group.counts[i], rate=group.total ? count/group.total : 0;
+    const label=group.total ? (rate*100).toFixed(1)+"% · "+count+" / "+group.total : "No eligible notes";
+    const bar=button(q+" · "+label,()=>narrow({...filter,term:String(i+1)}),"bar series"+i);
+    bar.style.setProperty("--width",max ? (100*rate/max)+"%" : "0%");
+    bar.disabled=!count;
+    bar.setAttribute("aria-label",group.label+", "+q+", "+label);
+    bar.title=q+" · "+label;
+    series.append(bar);
+  });
+  line.append(series);
+  return line;
+}
+function renderTrend(data) {
+  $("preview").hidden=true;
+  $("analysis").hidden=false;
+  const group=data.overall;
+  $("trend-status").textContent=group.total
+    ? format.format(group.total)+" eligible notes · "+data.first+" to "+data.last+" · Dates and coverage vary by institution."
+    : "No dated notes have searchable text for these filters. Try another field or institution.";
+  const legend=[state.phrase,state.second].map((q,i)=>normalize(q) ? button(q+" · "+group.counts[i]+" notes",()=>narrow({term:String(i+1)}),"key series"+i) : null).filter(Boolean);
+  $("legend").replaceChildren(...legend);
+  const max=Math.max(0,...[...data.periods,...data.sides].flatMap(g=>g.counts.map(c=>g.total ? c/g.total : 0)));
+  $("timeline").classList.toggle("monthly",state.interval==="month");
+  $("timeline").replaceChildren(...data.periods.map(g=>bars(g,{period:g.label},max)));
+  $("sides").replaceChildren(...data.sides.map((g,i)=>bars(g,{side:String(i+1)},max)));
+  $("publishers").replaceChildren(...data.institutions.map(g=>{
+    const counts=g.counts.slice(0,normalize(state.second)?2:1).join(" and ");
+    const b=button(g.label+" · "+counts+" of "+g.total,()=>{
+      $("department").value=g.code; restart(); $("trend-title").scrollIntoView();
+    });
+    b.disabled=!g.code || state.department===g.code;
+    return b;
+  }));
+  const hansard=$("hansard");
+  hansard.href="/hansardlines/#"+new URLSearchParams({q:state.phrase,with:state.second});
+  hansard.textContent=state.language==="fr" ? "Explore House debates in English ↗" : "Try this wording in House debates ↗";
+  if (state.language==="fr") hansard.href="/hansardlines/";
+  const sub=[drill.period,drill.side ? (drill.side==="1"?"Before ":"From ")+state.cutoff : "",drill.term==="1"?state.phrase:drill.term==="2"?state.second:""].filter(Boolean);
+  $("match-title").textContent=data.total+" matching notes"+(sub.length?" · "+sub.join(" · "):"");
+  $("all-matches").hidden=!sub.length;
+  $("edges").hidden=!data.edges.length;
+  $("edges").onclick=()=>{highlighting=true;readingLanguage=state.language;compare(data.edges);};
+  $("trend-results").replaceChildren(...data.rows.map(({row,hits})=>{
+    const box=el("article",null,"result compact");
+    const label=row.titles[state.language==="fr"?1:0] || row.ref || "Read note";
+    const read=button(label,()=>{highlighting=true;readingLanguage=state.language;openRecord(row);},"read");
+    const choose=button("Select for comparison",()=>{
+      highlighting=true;readingLanguage=state.language;
+      if (selected.has(row.id)) selected.delete(row.id);
+      else if (selected.size<2) selected.set(row.id,row);
+      updateCompare();
+    });
+    choose.dataset.compare=row.id;
+    choose.setAttribute("aria-label","Select "+label+" for comparison");
+    box.append(el("p",displayMeta(row),"meta"),read,el("p",hits.map((hit,i)=>hit?[state.phrase,state.second][i]:"").filter(Boolean).join(" · "),"small"),choose);
+    return box;
+  }));
+  updateCompare();
+  const pager=$("more-trend");
+  pager.hidden=data.total<=10;
+  const move=n=>{offset+=n;runTrend();$("matches").focus();};
+  const back=button("← Previous",()=>move(-10)), next=button("Next →",()=>move(10));
+  back.disabled=!offset; next.disabled=offset+10>=data.total;
+  pager.replaceChildren(back,el("span",(offset+1)+"–"+Math.min(offset+10,data.total)),next);
+  if (pendingPair) {
+    pendingPair=null;
+    if (data.pair?.length===2) compare(data.pair);
+    else $("trend-status").textContent+=" A linked note is unavailable in this edition.";
+  } else if (trendRevision===1 && sub.length && !initial.has("record")) $("matches").focus();
+  else if (trendRevision===1 && initial.has("phrase") && !initial.has("record")) $("trends").scrollIntoView();
+}

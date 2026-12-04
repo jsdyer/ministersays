@@ -1,7 +1,7 @@
 {
   "id": "ministersays",
   "title": "What the Minister Was Prepared to Say",
-  "description": "Compare Question Period notes and the issues they address.",
+  "description": "Track phrases in Canadian Question Period briefing notes by date and institution. Compare prepared answers side by side and follow the same words into House debates.",
   "category": "explorers",
   "tags": [
     "question",
@@ -9,7 +9,15 @@
     "minister",
     "cabinet",
     "talking",
-    "points"
+    "points",
+    "Question Period notes",
+    "prepared responses",
+    "briefing notes",
+    "Hansard",
+    "phrase trends",
+    "tariffs",
+    "housing",
+    "French"
   ],
   "icon": "mic-vocal",
   "url": "/ministersays/",
@@ -18,7 +26,11 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Federal departments publish bilingual Question Period notes with prepared ministerial responses.",
+    "detail": "Daily builds use the federal bilingual Question Period notes export. Trends group notes by date received. Departments can redact material and coverage varies.",
     "cadence": "Daily"
+  },
+  "result_directory": {
+    "path": "phrases/",
+    "title": "Phrase comparisons in ministerial briefing notes"
   }
 }

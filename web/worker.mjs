@@ -1,10 +1,8 @@
+import {normalize, analyze} from "./trends.mjs";
 const base = new URL("./data/", import.meta.url);
 let rows;
 let pending;
 let cached;
-function normalize(value) {
-  return value.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-}
 function terms(query) {
   return [...query.replace(/[“”]/g, '"').matchAll(/(-?)"([^"]*)"?(?=\s|$)|(-?)([^\s"]+)/g)]
     .flatMap(match => {
@@ -46,7 +44,7 @@ async function load() {
     row.categories.forEach(category => categories.add(category));
   }
   self.postMessage({ type: "ready", orgs: [...orgs], years: [...years], categories: [...categories] });
-  if (pending) search(pending);
+  if (pending) dispatch(pending);
 }
 function search(message) {
   const { revision, query, org, year, category, page, limit, record } = message;
@@ -57,7 +55,7 @@ function search(message) {
     const hits = [];
     for (const [row, text] of rows) {
       if ((org && org !== row.org) || (year && !row.date.startsWith(year)) || (category && !row.categories.includes(category))) continue;
-      if (!tokens.every(([term, excluded]) => text.includes(term) !== excluded)) continue;
+      if (!tokens.every(([term, excluded]) => text.some(field => field.includes(term)) !== excluded)) continue;
       let score = 0;
       if (q) {
         if (normalize(row.ref) === q) score += 30;
@@ -72,8 +70,19 @@ function search(message) {
   self.postMessage({ type: "results", revision, count: hits.length, pageRows: hits.slice(page * limit, (page + 1) * limit).map(x => x[0]),
     linked: record ? rows.find(x => x[0].id === record)?.[0] : null });
 }
+let trendCache;
+function dispatch(message) {
+  if (message.type !== "trend") return search(message);
+  const {state, revision, offset, pair} = message;
+  const key = JSON.stringify(state);
+  if (trendCache?.key !== key) trendCache = {key, data:analyze(rows,state)};
+  const {matches,...summary} = trendCache.data;
+  self.postMessage({type:"trend", revision, ...summary, total:matches.length,
+    rows:matches.slice(offset,offset+10), edges:matches.length>1 ? [matches.at(-1).row,matches[0].row] : [],
+    pair:pair?.map(id=>rows.find(([r])=>r.id===id)?.[0]).filter(Boolean)});
+}
 self.onmessage = ({ data }) => {
-  if (rows) search(data);
+  if (rows) dispatch(data);
   else pending = data;
 };
 load().catch(error => self.postMessage({ type: "error", message: error.message }));

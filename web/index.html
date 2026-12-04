@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17201c">
-  <meta name="description" content="Search the notes federal institutions prepared for ministers. Compare questions, responses and background across departments and years.">
-  <title>Question Period Briefing Note Comparison · CoolCode</title>
+  <meta name="description" content="Track phrases in Canadian Question Period briefing notes. Compare what departments prepared for ministers, then check the House debates in Hansard.">
+  <title>Minister Says · Canadian Question Period phrase trends and briefing notes</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
 <script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
@@ -21,7 +21,7 @@
 </header>
 <main>
   <section class="hero"><div class="wrap hero-grid">
-    <div><p class="kicker">QUESTION PERIOD ARCHIVE</p><h1>What the Minister Was Prepared to Say<span aria-hidden="true">.</span></h1><p class="intro">Search the notes federal institutions prepared for ministers. Compare questions, responses and background across departments and years.</p></div>
+    <div><p class="kicker">QUESTION PERIOD ARCHIVE</p><h1>What the Minister Was Prepared to Say<span aria-hidden="true">.</span></h1><p class="intro">Track phrases in Canadian Question Period briefing notes. Compare what departments prepared for ministers, then check the House debates in Hansard.</p></div>
     <aside class="source-panel" aria-label="Dataset overview">
       <p>FEDERAL DISCLOSURES</p>
       <strong id="record-count">—</strong><span>prepared notes</span>
@@ -29,10 +29,54 @@
       <small id="record-date"></small>
     </aside>
   </div></section>
+  <div class="wrap" id="tray-home"></div>
+  <section class="wrap trend panel" id="trends" aria-labelledby="trend-title">
+    <p class="kicker">PHRASES OVER TIME</p>
+    <h2 id="trend-title">How did the wording change?</h2>
+    <p>Count notes that use a phrase. Pick a bar to read the wording, or compare two notes side by side.</p>
+    <div class="chips" id="examples"></div>
+    <p><a href="./phrases/">Browse all published comparisons</a> · <a href="#research">Search the full archive</a></p>
+    <form id="trend-form">
+      <div class="controls">
+        <label>First phrase<input id="phrase" maxlength="100" value="housing" required></label>
+        <label>Compare with (optional)<input id="second" maxlength="100" value="homelessness"></label>
+        <button class="primary" type="submit">Show trend</button>
+      </div>
+      <div class="controls">
+        <label>Text to count<select id="scope"><option value="response">Prepared response</option><option value="issue">Question or issue</option><option value="background">Background</option><option value="title">Title</option><option value="extra">Additional information</option><option value="all">Any of these fields</option></select></label>
+        <label>Text language<select id="language"><option value="en">English</option><option value="fr">French</option></select></label>
+        <label>Publishing institution<select id="department"><option value="">All institutions</option></select></label>
+        <label>Group dates by<select id="interval"><option value="year">Year</option><option value="month">Month</option></select></label>
+      </div>
+    </form>
+    <p id="trend-status" role="status">Loading the searchable notes…</p>
+    <div id="preview"><!-- preview --></div>
+    <div id="analysis" hidden>
+      <div class="trend-grid">
+        <section><h3>Share of notes by date received</h3><div id="legend"></div><div id="timeline"></div></section>
+        <aside>
+          <h3>Before and after a date</h3>
+          <label>Start of later period <input type="date" id="cutoff"></label>
+          <div id="sides"></div>
+          <p class="small">Each side includes all available dates on that side. The windows can differ in length and coverage.</p>
+          <h3>Which institutions used these words?</h3>
+          <p class="small">Up to five by combined phrase counts. Choose one to filter the chart.</p>
+          <div id="publishers"></div>
+        </aside>
+      </div>
+      <details><summary>How the counts work</summary><p>Each bar divides matching notes by all dated notes with searchable text in the chosen language and field for that period. A note counts once for each matching phrase, even if it repeats the words. Matches use consecutive whole words, ignoring case, accents and punctuation. Try singular and plural separately. A phrase cannot cross fields.</p><p>Dates come from the source’s date received field. Years or months without eligible notes are omitted. A zero means eligible notes existed. Some years are partial. Changes in disclosure coverage, redactions and repeated briefing material can affect the shares.</p></details>
+      <div class="actions"><button id="share-trend">Copy comparison link</button><a id="hansard" href="/hansardlines/">Look in House debates ↗</a></div>
+      <section id="matches" tabindex="-1">
+        <h3 id="match-title"></h3><div class="actions"><button id="all-matches">Show all matching dates and phrases</button><button id="edges" class="primary">Compare earliest and latest matches</button></div>
+        <p class="small">Open a note for highlighted wording and the official disclosure. You can also select any two notes to compare.</p>
+        <div id="trend-results"></div><div id="more-trend" class="pager"></div>
+      </section>
+    </div>
+  </section>
   <div class="wrap main-grid" id="research">
-    <section aria-label="Explore the records">
+    <section aria-label="Explore the records"><h2>Search all notes and references</h2><p>This separate search includes both languages, even for notes missing the field selected above.</p>
       <form class="panel search" id="search-form" role="search">
-        <label class="query-label" for="query">Search prepared responses</label>
+        <label class="query-label" for="query">Search the full bilingual archive</label>
         <div class="query-row"><input id="query" type="search" placeholder="Try “ransomware”, service delays, or procurement" autocomplete="off" maxlength="240" aria-describedby="search-help"><button type="button" id="clear-query" hidden>Clear</button></div>
         <p id="search-help" class="small">Search English and French. Use quotation marks for a phrase or a minus sign to exclude a word.</p>
         <div class="chips" id="chips" aria-label="Suggested searches"></div>
@@ -40,7 +84,7 @@
           <label>Institution<select id="org"><option value="">All institutions</option></select></label>
           <label>Year<select id="year"><option value="">All years</option></select></label>
           <label id="category-label" hidden>Finding category<select id="category"><option value="">All categories</option></select></label>
-          <label>Language<select id="lang"><option value="en">English</option><option value="fr">French</option></select></label>
+          <label>Display language<select id="lang"><option value="en">English</option><option value="fr">French</option></select></label>
         </div>
       </form>
       <div class="results-head"><div><h2>Prepared notes</h2><p id="status" role="status" aria-live="polite">Loading searchable data…</p></div><button class="ghost" id="reset" type="button">Reset filters</button></div>
