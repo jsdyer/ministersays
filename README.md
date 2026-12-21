@@ -4,6 +4,8 @@
 Try tariffs and trade around March 4, 2025, or enter your own phrases in English or French. Pick a year, month or institution to read the matching notes. Compare the earliest and latest wording side by side, then follow the same English words into Hansard Lines to check what MPs said. A prepared response alone cannot tell you what was said in the House.
 <!-- /coolcode:guide -->
 
+Choose a phrase under **Most matching notes** to read the notes for its busiest year or month under the current filters. These shortcuts rank by matching note count, while the adjacent bars show the share of eligible notes. Ties use the earliest period. The existing trend link retains the selected phrase and period.
+
 [Open the live explorer](https://coolcode.ca/ministersays/)
 
 Search the English and French question-period packages that federal institutions prepared for ministers. Filter by publishing institution and year. Open the full published text, including redactions as supplied, and select any two notes to compare their questions, prepared responses, and background.

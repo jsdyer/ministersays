@@ -57,3 +57,12 @@ export function spans(text, phrases) {
   }
   return merged;
 }
+
+// Results are ordered by period. On a tie retain the earliest supplied date.
+export function mostNotes(periods, index) {
+  let best = null;
+  for (const g of periods) {
+    if (g.counts[index] > (best?.counts[index] || 0)) best = g;
+  }
+  return best;
+}

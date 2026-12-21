@@ -1,8 +1,14 @@
-import {spans, normalize} from "./trends.mjs";
+import {spans, normalize, mostNotes} from "./trends.mjs";
 const $ = name => document.getElementById(name);
 const query = $("query");
 const dialog = $("dialog");
 const results = $("results");
+for (const id of ["phrase","query"]) {
+  $("jump-" + id).onclick = () => {
+    $(id).focus({preventScroll:true});
+    $(id).scrollIntoView({block:"center"});
+  };
+}
 const initial = new URLSearchParams(location.hash.slice(1));
 const selected = new Map();
 const detailsCache = new Map();
@@ -410,6 +416,19 @@ function renderTrend(data) {
     : "No dated notes have searchable text for these filters. Try another field or institution.";
   const legend=[state.phrase,state.second].map((q,i)=>normalize(q) ? button(q+" · "+group.counts[i]+" notes",()=>narrow({term:String(i+1)}),"key series"+i) : null).filter(Boolean);
   $("legend").replaceChildren(...legend);
+  const jumps = [];
+  [state.phrase, state.second].forEach((phrase,i) => {
+    const period = normalize(phrase) && mostNotes(data.periods, i);
+    if (!period) return;
+    const count = period.counts[i];
+    jumps.push(button(phrase + " · " + period.label + " · " + format.format(count) +
+      (count === 1 ? " note" : " notes"), () => narrow({period:period.label, term:String(i+1)})));
+  });
+  $("busiest").replaceChildren();
+  if (jumps.length) {
+    $("busiest").append(el("strong", "Most matching notes by " + (state.interval === "year" ? "year" : "month")),
+      ...jumps, el("small", "Ranked by count. The earliest period wins a tie."));
+  }
   const max=Math.max(0,...[...data.periods,...data.sides].flatMap(g=>g.counts.map(c=>g.total ? c/g.total : 0)));
   $("timeline").classList.toggle("monthly",state.interval==="month");
   $("timeline").replaceChildren(...data.periods.map(g=>bars(g,{period:g.label},max)));

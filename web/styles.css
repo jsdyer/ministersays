@@ -69,3 +69,59 @@ mark{background:#ffdc75;color:var(--deep)}
 .share a{color:var(--deep)}
 h1{text-wrap:balance}
 #timeline:not(.monthly){max-height:none}
+
+/* Question Period briefing folder */
+:root{--deep:#10352e;--paper:#edece4;--panel:#fffef8;--lime:#ffcd6e;--green:#105346;--line:#bcbfb3}
+.mast-inner{min-height:48px;border-color:#5c7f75}
+.hero{background:linear-gradient(109deg,#10352e 48%,#204d41);border-bottom:4px solid #dfa552}
+.hero-grid{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:1rem;padding-block:1.25rem}
+.hero h1{font:500 clamp(2.6rem,4.8vw,4.6rem)/1.01 Georgia,serif;letter-spacing:-.045em;color:#fff6df}
+.hero .kicker{color:#ffcd6e;letter-spacing:.16em}
+.hero .intro{font-size:1.02rem;line-height:1.44;margin:.75rem 0 0;color:#e8eee6}
+.hero a,.mast a{color:#fff6df}
+.dispatch{display:block;width:100%;max-height:17rem}
+.source-panel{display:flex;align-items:baseline;gap:.3rem 1.3rem;padding:.76rem 0;flex-wrap:wrap;border:0;border-bottom:1px solid var(--line);background:none;color:#26483e;font:.86rem/1.4 var(--mono)}
+.source-panel strong{font-size:1.15rem;color:#184b3d}
+.source-panel small{color:inherit;font:inherit}
+#record-date{margin-left:auto}
+.trend{margin-top:.8rem;border-top:3px solid #204d41;padding-block:1.1rem}
+.trend h2{margin:0;font:600 clamp(1.5rem,3vw,2.08rem)/1.12 Georgia,serif;letter-spacing:-.025em}
+.trend h2+p{margin:.25rem 0 .85rem;color:#526056}
+#trend-form .controls:first-child input{font-weight:600;background:white;border-width:1px 1px 3px}
+#phrase{border-bottom-color:#367444}
+#second{border-bottom-color:#925425}
+#trend-form .controls:first-child button{background:var(--deep);color:white}
+#trend-form .controls:first-child button:hover{background:#2d6650}
+#examples .chip{min-height:38px}
+#busiest:not(:empty){border-left:4px solid #da9a36;background:#f9efd9;padding:.68rem .85rem;display:flex;align-items:baseline;gap:.4rem;flex-wrap:wrap;margin:.8rem 0}
+#busiest strong,#busiest small{width:100%}
+#busiest small{color:#594a31;line-height:1.4}
+#busiest button{border-color:#b69b5d;font-size:.91rem;text-align:left;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:760px){
+ .hero-grid{display:block;position:relative;padding-block:1rem}
+ .dispatch{width:29%;position:absolute;right:0;top:.8rem}
+ .hero h1{font-size:clamp(1.65rem,6.2vw,2.3rem);max-width:74%}
+ .hero .kicker{font-size:.6rem;max-width:65%;letter-spacing:.1em}
+ .hero .intro{font-size:.93rem;margin:.6rem 0 0}
+ .source-panel{font-size:.75rem;gap:.15rem .7rem;padding-block:.55rem}
+ .source-panel small{font-size:.75rem}
+ #record-date{margin-left:0}
+ #trend-form .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+ #trend-form .primary{grid-column:1/-1}
+ #trend-form label{font-size:.79rem}
+ .trend{margin-top:.6rem;padding:.82rem}
+ .trend .chip{min-height:42px}
+ .mast nav{letter-spacing:-.035em;line-height:1.3}
+ .brand{white-space:nowrap}
+}
+@media(max-width:390px){.mast-inner{gap:.5rem}.brand{font-size:.93rem}.mast nav{font-size:.64rem}.mast .brand span{display:none}}
+@media print{.dispatch{display:none}.hero-grid{display:block}.hero *{color:black!important}}
+
+.shortcuts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.68rem}
+.shortcuts button{font:600 .91rem/1.25 var(--sans);min-height:42px;background:#ffc769;color:#163329;border:1px solid #ffc769}
+.shortcuts button+button{color:var(--panel);background:transparent;border-color:#91b6a2}
+.shortcuts button:hover{background:var(--panel);color:#153d30}
+.shortcuts button:focus-visible{outline-color:#fff}
+.trend .source-panel{border-block:1px solid var(--line);margin:1rem 0}
+#phrase,#query{scroll-margin-top:6rem}
+@media(max-width:470px){.shortcuts button{padding:.45rem .6rem;font-size:.83rem}}

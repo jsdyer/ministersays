@@ -37,3 +37,11 @@ test('highlight normalized words in the original accents and punctuation',()=>{
   const text='Un droit, des DROITS-de douane. Droitsier';
   assert.deepEqual(spans(text,['droits de DOÛANE','droits']).map(([a,b])=>text.slice(a,b)),['DROITS-de douane']);
 });
+
+import {mostNotes} from '../web/trends.mjs';
+test('most notes ignores percentages, handles ties and skips zero counts', () => {
+  const periods = [{label:'2020',total:2, counts:[1,1]},{label:'2021',total:100, counts:[2,1]}];
+  assert.equal(mostNotes(periods,0).label,'2021');
+  assert.equal(mostNotes(periods,1).label,'2020');
+  assert.equal(mostNotes([{counts:[0,0]}],1),null);
+});

@@ -21,21 +21,45 @@
 </header>
 <main>
   <section class="hero"><div class="wrap hero-grid">
-    <div><p class="kicker">QUESTION PERIOD ARCHIVE</p><h1>What the Minister Was Prepared to Say<span aria-hidden="true">.</span></h1><p class="intro">Track phrases in Canadian Question Period briefing notes. Compare what departments prepared for ministers, then check the House debates in Hansard.</p></div>
-    <aside class="source-panel" aria-label="Dataset overview">
-      <p>FEDERAL DISCLOSURES</p>
-      <strong id="record-count">—</strong><span>prepared notes</span>
-      <small id="institutions">Preparing the snapshot</small>
-      <small id="record-date"></small>
-    </aside>
+    <div class="brief"><p class="kicker">CANADA &nbsp; / &nbsp; QUESTION PERIOD ARCHIVE</p><h1>What the Minister Was Prepared to Say<span aria-hidden="true">.</span></h1><p class="intro">Compare briefing notes, then check Hansard for what was said.
+      <span class="shortcuts"><button type="button" id="jump-phrase">Compare phrases</button><button type="button" id="jump-query">Find a note</button></span></p></div>
+    <svg class="dispatch" aria-hidden="true" viewBox="0 0 426 226" fill="none">
+      <defs>
+        <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0V4" stroke="#242c1d" stroke-opacity=".27" stroke-width="1.5"/></pattern>
+        <g id="mic"><path d="M-21 0H26Q42 0 42 17T26 34H-21Z" fill="#1b3b33" stroke="#091e18" stroke-width="3"/>
+          <path d="M-18 5H25Q31 5 34 10H-18" fill="#84978a"/>
+          <rect x="-41" y="-5" width="35" height="44" rx="15" fill="#bcc7b6" stroke="#0a201b" stroke-width="3"/>
+          <rect x="-38" y="-2" width="29" height="38" rx="14" fill="url(#hatch)"/>
+          <path d="M-37 9H-10M-38 15H-9M-38 21H-9M-36 27H-11" stroke="#263f36" stroke-width="2"/>
+          <path d="M-4 0V34" stroke="#f8b052" stroke-width="4"/></g>
+      </defs>
+      <circle cx="224" cy="112" r="106" fill="#9bbca9" opacity=".13"/>
+      <circle cx="224" cy="112" r="100" stroke="#d8e1ab" opacity=".4" stroke-dasharray="2 6"/>
+      <path d="M40 209H411" stroke="#89a686" stroke-width="2"/>
+      <g transform="translate(80 39) rotate(-9 98 72)" stroke-linejoin="round">
+        <path d="M0 148V0H70L80 12H205V148Z" fill="#d69335" stroke="#0a2720" stroke-width="3"/>
+        <path d="M18 148V16H166L187 38V148Z" fill="#faf3d8" stroke="#17322c" stroke-width="2"/>
+        <path d="M166 16V38H187" stroke="#b0a17e" stroke-width="2"/>
+        <path d="M35 43H109M35 54H76" stroke="#264639" stroke-width="5"/>
+        <path d="M32 80H135M64 102H161" stroke="#ffca61" stroke-width="10"/>
+        <path d="M35 69H145M35 80H130M35 91H83M91 91H161M35 102H164M35 113H107" stroke="#4b6557" stroke-width="3"/>
+        <path d="M0 148L6 125H101L116 115H215L209 148Z" fill="#efb351" stroke="#583612" stroke-width="2"/>
+        <path d="M28 2V40C28 49 41 49 41 40V8C41 2 34 2 34 8V36" stroke="#bd4229" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <path d="M361 203L343 113Q340 99 320 90L283 74" stroke="#0c1c16" stroke-width="13"/>
+      <path d="M359 199L341 113Q338 100 318 91L283 76" stroke="#a1bba6" stroke-width="3"/>
+      <use href="#mic" transform="translate(284 70) rotate(24)"/>
+      <path d="M296 207L306 190H393L404 207Z" fill="#264339" stroke="#0a1b15" stroke-width="3"/>
+      <path d="M308 191H391" stroke="#bfc8ac" stroke-width="3"/><circle cx="320" cy="199" r="3" fill="#ff9059"/>
+      <path d="M215 25L223 34M204 49L217 51M209 76L221 70" stroke="#ffbf51" stroke-width="3" stroke-linecap="round"/>
+    </svg>
   </div></section>
+
+
   <div class="wrap" id="tray-home"></div>
   <section class="wrap trend panel" id="trends" aria-labelledby="trend-title">
-    <p class="kicker">PHRASES OVER TIME</p>
     <h2 id="trend-title">How did the wording change?</h2>
-    <p>Count notes that use a phrase. Pick a bar to read the wording, or compare two notes side by side.</p>
-    <div class="chips" id="examples"></div>
-    <p><a href="./phrases/">Browse all published comparisons</a> · <a href="#research">Search the full archive</a></p>
+    <p>Choose a bar to read the notes behind it.</p>
     <form id="trend-form">
       <div class="controls">
         <label>First phrase<input id="phrase" maxlength="100" value="housing" required></label>
@@ -49,11 +73,18 @@
         <label>Group dates by<select id="interval"><option value="year">Year</option><option value="month">Month</option></select></label>
       </div>
     </form>
+  <aside class="source-panel" aria-label="Dataset overview">
+    <span><strong id="record-count">—</strong> prepared notes</span>
+    <small id="institutions">Preparing the snapshot</small>
+    <small id="record-date"></small>
+  </aside>
+    <div class="chips" id="examples"></div>
+    <p><a href="./phrases/">Browse all published comparisons</a> · <a href="#research">Search the full archive</a></p>
     <p id="trend-status" role="status">Loading the searchable notes…</p>
     <div id="preview"><!-- preview --></div>
     <div id="analysis" hidden>
       <div class="trend-grid">
-        <section><h3>Share of notes by date received</h3><div id="legend"></div><div id="timeline"></div></section>
+        <section><h3>Share of notes by date received</h3><div id="legend"></div><div id="busiest"></div><div id="timeline"></div></section>
         <aside>
           <h3>Before and after a date</h3>
           <label>Start of later period <input type="date" id="cutoff"></label>
